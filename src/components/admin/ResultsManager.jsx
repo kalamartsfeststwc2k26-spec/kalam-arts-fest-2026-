@@ -1,5 +1,5 @@
-import DraftResultsPreview from './DraftResultsPreview';
 import SearchableSelect from './SearchableSelect';
+import { useNavigate } from 'react-router-dom';
 import { distinguishResultOptions } from '../../lib/resultSelectorOptions';
 import IndiaDateTimeInput from './IndiaDateTimeInput';
 import { indiaInputToIso } from '../../lib/indiaTime';
@@ -7,7 +7,6 @@ import AdminSearch from './AdminSearch';
 import { matchesAdminSearch } from '../../lib/adminSearch';
 import { mutationError } from '../../lib/adminMutation';
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import LoadingInline from '../LoadingInline';
 import { supabase } from '../../lib/supabaseClient';
 import { readAllAdminRows } from '../../lib/adminRows';
@@ -33,13 +32,12 @@ const inputClass =
   'mt-1.5 w-full rounded-xl border border-line bg-white px-3 py-2.5 text-sm text-ink focus:border-burgundy focus:outline-none focus:ring-2 focus:ring-burgundy';
 
 
-export default function ResultsManager({ lookups, onChange, accessReady = true }) {
+export default function ResultsManager({ lookups, onChange }) {
   const navigate = useNavigate();
   const [rows, setRows] = useState([]);
   const [form, setForm] = useState(blank);
   const [selectionVersion, setSelectionVersion] = useState(0);
   const [editing, setEditing] = useState(null);
-  const [editingRevision, setEditingRevision] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [exportingPdf, setExportingPdf] = useState(false);
@@ -51,7 +49,6 @@ export default function ResultsManager({ lookups, onChange, accessReady = true }
   const [statusFilter, setStatusFilter] = useState('all');
   const [search, setSearch] = useState('');
   const [selectedIds, setSelectedIds] = useState([]);
-  const [previewIds, setPreviewIds] = useState(null);
   const [preview, setPreview] = useState({
     status: 'idle',
     data: null,
@@ -201,13 +198,11 @@ export default function ResultsManager({ lookups, onChange, accessReady = true }
     setSelectionVersion(current => current + 1);
     setForm(blank);
     setEditing(null);
-    setEditingRevision(null);
   }
 
   function edit(row) {
     setSelectionVersion(current => current + 1);
     setEditing(row.id);
-    setEditingRevision(row.edit_revision);
     setError('');
     setNotice('');
 
@@ -296,14 +291,10 @@ export default function ResultsManager({ lookups, onChange, accessReady = true }
         : form.points_explanation.trim(),
     };
 
-    if (editing && (!Number.isSafeInteger(editingRevision) || editingRevision < 1)) {
-      setError('Cannot verify this result version. Refresh before editing.');
-      return;
-    }
     setBusy(true);
 
     const query = editing
-      ? supabase.from('results').update(payload).eq('id', editing).eq('edit_revision', editingRevision)
+      ? supabase.from('results').update(payload).eq('id', editing)
       : supabase.from('results').insert(payload);
 
     const { data, error: saveError } = await query
@@ -313,7 +304,7 @@ export default function ResultsManager({ lookups, onChange, accessReady = true }
     setBusy(false);
 
     if (saveError) {
-      setError(editing ? 'The result could not be saved. It may have changed or your access may have expired. Refresh and review before trying again.' : (saveError.message || 'Could not save this result.'));
+      setError(saveError.message || 'Could not save this result.');
       return;
     }
 
@@ -514,7 +505,6 @@ export default function ResultsManager({ lookups, onChange, accessReady = true }
 
   return (
     <section className="space-y-6">
-      {previewIds && <DraftResultsPreview accessReady={accessReady} selectedIds={previewIds} onClose={() => setPreviewIds(null)} onEdit={row => { setPreviewIds(null); edit(row); }} onPublished={count => { setPreviewIds(null); setNotice(`${count} selected draft result(s) published and public order updated.`); load(); onChange?.(); }} />}
       <div>
         <h2 className="text-xl font-bold text-navy">Results</h2>
         <p className="mt-1 text-sm text-muted">
@@ -758,8 +748,15 @@ export default function ResultsManager({ lookups, onChange, accessReady = true }
         </div>
 
         <div className="mb-4 flex flex-wrap items-center gap-3">
-          <button type="button" onClick={() => { const dirty = Object.keys(blank).some(key => form[key] !== blank[key]); if (!dirty || window.confirm('Leave the form? Unsaved changes will be discarded.')) navigate('/admin/results-preview'); }} disabled={busy || loading || Boolean(readError) || editing !== null} className="rounded-full border border-line bg-white px-5 py-2.5 text-sm font-bold text-navy disabled:opacity-50">Preview all results</button>
-          <button type="button" onClick={() => setPreviewIds([...selectedIds])} disabled={!selectedIds.length || selectedIds.length > 500 || busy || loading || Boolean(readError) || editing !== null} className="rounded-full border border-line bg-white px-5 py-2.5 text-sm font-bold text-navy disabled:opacity-50">Preview selected ({selectedIds.length})</button>
+          <button
+            type="button"
+            onClick={() => {
+              const dirty = Object.keys(blank).some(key => form[key] !== blank[key]);
+              if (!dirty || window.confirm('Leave the form? Unsaved changes will be discarded.')) navigate('/admin/results-preview');
+            }}
+            disabled={busy || loading || Boolean(readError) || editing !== null}
+            className="rounded-full border border-line bg-white px-5 py-2.5 text-sm font-bold text-navy disabled:opacity-50"
+          >Preview all results</button>
           <button
             type="button"
             onClick={publishSelected}
