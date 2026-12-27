@@ -1,3 +1,4 @@
+import DraftResultsPreview from './DraftResultsPreview';
 import SearchableSelect from './SearchableSelect';
 import { distinguishResultOptions } from '../../lib/resultSelectorOptions';
 import IndiaDateTimeInput from './IndiaDateTimeInput';
@@ -31,11 +32,12 @@ const inputClass =
   'mt-1.5 w-full rounded-xl border border-line bg-white px-3 py-2.5 text-sm text-ink focus:border-burgundy focus:outline-none focus:ring-2 focus:ring-burgundy';
 
 
-export default function ResultsManager({ lookups, onChange }) {
+export default function ResultsManager({ lookups, onChange, accessReady = true }) {
   const [rows, setRows] = useState([]);
   const [form, setForm] = useState(blank);
   const [selectionVersion, setSelectionVersion] = useState(0);
   const [editing, setEditing] = useState(null);
+  const [editingRevision, setEditingRevision] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [exportingPdf, setExportingPdf] = useState(false);
@@ -47,6 +49,8 @@ export default function ResultsManager({ lookups, onChange }) {
   const [statusFilter, setStatusFilter] = useState('all');
   const [search, setSearch] = useState('');
   const [selectedIds, setSelectedIds] = useState([]);
+  const [previewIds, setPreviewIds] = useState(null);
+  useEffect(() => { if (!accessReady) setPreviewIds(null); }, [accessReady]);
   const [preview, setPreview] = useState({
     status: 'idle',
     data: null,
@@ -196,11 +200,13 @@ export default function ResultsManager({ lookups, onChange }) {
     setSelectionVersion(current => current + 1);
     setForm(blank);
     setEditing(null);
+    setEditingRevision(null);
   }
 
   function edit(row) {
     setSelectionVersion(current => current + 1);
     setEditing(row.id);
+    setEditingRevision(row.edit_revision);
     setError('');
     setNotice('');
 
@@ -289,10 +295,14 @@ export default function ResultsManager({ lookups, onChange }) {
         : form.points_explanation.trim(),
     };
 
+    if (editing && (!Number.isSafeInteger(editingRevision) || editingRevision < 1)) {
+      setError('Cannot verify this result version. Refresh before editing.');
+      return;
+    }
     setBusy(true);
 
     const query = editing
-      ? supabase.from('results').update(payload).eq('id', editing)
+      ? supabase.from('results').update(payload).eq('id', editing).eq('edit_revision', editingRevision)
       : supabase.from('results').insert(payload);
 
     const { data, error: saveError } = await query
@@ -302,7 +312,7 @@ export default function ResultsManager({ lookups, onChange }) {
     setBusy(false);
 
     if (saveError) {
-      setError(saveError.message || 'Could not save this result.');
+      setError(editing ? 'The result could not be saved. It may have changed or your access may have expired. Refresh and review before trying again.' : (saveError.message || 'Could not save this result.'));
       return;
     }
 
@@ -503,6 +513,7 @@ export default function ResultsManager({ lookups, onChange }) {
 
   return (
     <section className="space-y-6">
+      {accessReady && previewIds && <DraftResultsPreview selectedIds={previewIds} onClose={() => setPreviewIds(null)} onEdit={row => { setPreviewIds(null); edit(row); }} onPublished={count => { setPreviewIds(null); setNotice(`${count} selected draft result(s) published and public order updated.`); load(); onChange?.(); }} />}
       <div>
         <h2 className="text-xl font-bold text-navy">Results</h2>
         <p className="mt-1 text-sm text-muted">
@@ -746,6 +757,7 @@ export default function ResultsManager({ lookups, onChange }) {
         </div>
 
         <div className="mb-4 flex flex-wrap items-center gap-3">
+          <button type="button" onClick={() => setPreviewIds([...selectedIds])} disabled={!selectedIds.length || selectedIds.length > 500 || busy || loading || Boolean(readError) || editing !== null} className="rounded-full border border-line bg-white px-5 py-2.5 text-sm font-bold text-navy disabled:opacity-50">Preview selected ({selectedIds.length})</button>
           <button
             type="button"
             onClick={publishSelected}
