@@ -1,3 +1,5 @@
+import SearchableSelect from './SearchableSelect';
+import { distinguishResultOptions } from '../../lib/resultSelectorOptions';
 import IndiaDateTimeInput from './IndiaDateTimeInput';
 import { indiaInputToIso } from '../../lib/indiaTime';
 import AdminSearch from './AdminSearch';
@@ -32,6 +34,7 @@ const inputClass =
 export default function ResultsManager({ lookups, onChange }) {
   const [rows, setRows] = useState([]);
   const [form, setForm] = useState(blank);
+  const [selectionVersion, setSelectionVersion] = useState(0);
   const [editing, setEditing] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -190,11 +193,13 @@ export default function ResultsManager({ lookups, onChange }) {
   }
 
   function reset() {
+    setSelectionVersion(current => current + 1);
     setForm(blank);
     setEditing(null);
   }
 
   function edit(row) {
+    setSelectionVersion(current => current + 1);
     setEditing(row.id);
     setError('');
     setNotice('');
@@ -532,111 +537,13 @@ export default function ResultsManager({ lookups, onChange }) {
           {editing ? 'Edit result' : 'Add result'}
         </h3>
 
-        <div className="mt-5 grid gap-4 sm:grid-cols-2">
-          <label className="text-sm font-semibold text-ink">
-            Event *
-            <select
-              required
-              className={inputClass}
-              value={form.event_id}
-              onChange={e => set('event_id', e.target.value)}
-            >
-              <option value="">Choose event</option>
-              {(lookups.events || []).map(item => (
-                <option key={item.id} value={item.id}>
-                  {item.name} · {item.competition_type}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label className="text-sm font-semibold text-ink">
-            Student (individual result)
-            <select
-              className={inputClass}
-              value={form.student_id}
-              onChange={e => {
-                set('student_id', e.target.value);
-
-                if (e.target.value) {
-                  setForm(current => ({
-                    ...current,
-                    student_id: e.target.value,
-                    team_id: '',
-                  }));
-                }
-              }}
-            >
-              <option value="">None — team result</option>
-              {(lookups.students || []).map(item => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          {!form.student_id && (
-            <label className="text-sm font-semibold text-ink">
-              Team (for team results) *
-              <select
-                required={!form.student_id}
-                className={inputClass}
-                value={form.team_id}
-                onChange={e => set('team_id', e.target.value)}
-              >
-                <option value="">Choose team</option>
-                {(lookups.teams || []).map(item => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-
-          <label className="text-sm font-semibold text-ink">
-            Placement *
-            <select
-              required
-              className={inputClass}
-              value={form.placement}
-              onChange={e => set('placement', e.target.value)}
-            >
-              <option value="">Choose placement</option>
-              <option value="1">1st</option>
-              <option value="2">2nd</option>
-              <option value="3">3rd</option>
-            </select>
-          </label>
-
-          <label className="text-sm font-semibold text-ink">
-            Result grade {form.student_id ? '*' : '(individuals)'}
-            <select
-              required={Boolean(form.student_id)}
-              className={inputClass}
-              value={form.grade}
-              onChange={e => set('grade', e.target.value)}
-            >
-              <option value="">No grade</option>
-              {['A+', 'A', 'B', 'C'].map(grade => (
-                <option key={grade}>{grade}</option>
-              ))}
-            </select>
-          </label>
-
-          <label className="text-sm font-semibold text-ink">
-            Publication status
-            <select
-              className={inputClass}
-              value={form.status}
-              onChange={e => set('status', e.target.value)}
-            >
-              {['draft', 'published', 'retracted'].map(value => (
-                <option key={value}>{value}</option>
-              ))}
-            </select>
-          </label>
+        <div key={selectionVersion} className="mt-5 grid gap-4 sm:grid-cols-2">
+          <SearchableSelect label="Event" required value={form.event_id} onChange={value => set('event_id', value)} placeholder="Choose or search events" options={distinguishResultOptions(lookups.events, item => `${item.name} · ${item.competition_type}`)} />
+          <SearchableSelect label="Student (individual result)" value={form.student_id} placeholder="Choose or search students" emptyLabel="None — team result" onChange={value => { setError(''); setForm(current => ({ ...current, student_id: value, team_id: value ? '' : current.team_id })); }} options={distinguishResultOptions(lookups.students, item => item.name)} />
+          {!form.student_id && <SearchableSelect label="Team (for team results)" required value={form.team_id} onChange={value => set('team_id', value)} placeholder="Choose or search teams" options={distinguishResultOptions(lookups.teams, item => item.name)} />}
+          <SearchableSelect label="Placement" required value={form.placement} onChange={value => set('placement', value)} placeholder="Choose or search placement" options={[{value: '1', label: '1st'}, {value: '2', label: '2nd'}, {value: '3', label: '3rd'}]} />
+          <SearchableSelect label="Result grade (individuals)" required={Boolean(form.student_id)} value={form.grade} onChange={value => set('grade', value)} placeholder="Choose or search grade" emptyLabel="No grade" options={['A+', 'A', 'B', 'C'].map(grade => ({value: grade, label: grade}))} />
+          <SearchableSelect label="Publication status" required value={form.status} onChange={value => set('status', value)} placeholder="Choose or search status" options={['draft', 'published', 'retracted'].map(status => ({value: status, label: status}))} />
 
           <IndiaDateTimeInput label="Publication date (optional)" value={form.published_at} onChange={value => set('published_at', value)} />
         </div>
