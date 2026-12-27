@@ -53,11 +53,9 @@ test('network exceptions also return a safe fallback', async () => {
 });
 
 test('results page uses the image component only for an individual student', async () => {
-  const page = await readFile(new URL('../src/pages/ResultsPage.jsx', import.meta.url), 'utf8');
-  const source = await readFile(new URL('../src/components/ResultsView.jsx', import.meta.url), 'utf8');
+  const source = await readFile(new URL('../src/pages/ResultsPage.jsx', import.meta.url), 'utf8');
   assert.match(source, /row\.student_id && <IdentityImage/);
   assert.match(source, /photos\[row\.student_id\]/);
   assert.match(source, /if \(active\) setPhotos\(data\)/);
-  assert.match(page, /usePublicData\(fetchResultsData/);
-  assert.match(page, /<ResultsView/);
+  assert.match(source, /usePublicData\(fetchResultsData/);
 });
