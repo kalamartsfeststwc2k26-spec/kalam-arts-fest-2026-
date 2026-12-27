@@ -26,12 +26,7 @@ export async function fetchStandingsData() {
   return { teams, results, titles, tieBreakers, penalties };
 }
 export async function fetchResultsData() {
-  const [rows, orders] = await Promise.all([
-    page('public_published_results', RESULT_FIELDS, query => query.order('published_at', { ascending: false }).order('id')),
-    page('public_result_display_order', 'result_id,event_id,event_order,item_order', query => query.order('result_id')),
-  ]);
-  const byId = new Map(orders.map(item => [item.result_id, item]));
-  return rows.map(row => ({ ...row, event_order: byId.get(row.id)?.event_order ?? null, item_order: byId.get(row.id)?.item_order ?? null }));
+  return page('public_published_results', RESULT_FIELDS, query => query.order('published_at', { ascending: false }).order('id'));
 }
 export async function fetchTeamsData() {
   const [teams, roster, results, penalties, tieBreakers] = await Promise.all([

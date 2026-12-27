@@ -4,7 +4,6 @@ import HomePage from '../pages/HomePage';
 import { EventsPage, EventDetailPage } from '../pages/EventsPages';
 import LeaderboardPage from '../pages/LeaderboardPage';
 import ResultsPage from '../pages/ResultsPage';
-import AllResultsPreviewPage from '../pages/AllResultsPreviewPage';
 import { TeamsPage, TeamDetailPage } from '../pages/TeamsPages';
 import AnnouncementsPage from '../pages/AnnouncementsPage';
 import SchedulePage from '../pages/SchedulePage';
@@ -33,7 +32,6 @@ const router = createBrowserRouter([{ element: <AppShell />, children: [
   { path: '/rules', element: <RulesPage /> },
   { path: '/admin/login', element: <AdminLoginPage /> },
   { path: '/admin/dashboard', element: <AdminDashboardPage /> },
-  { path: '/admin/results-preview', element: <AllResultsPreviewPage /> },
   { path: '*', element: <NotFoundPage /> },
 ]}]);
 export default function AppRoutes() { return <RouterProvider router={router} />; }
