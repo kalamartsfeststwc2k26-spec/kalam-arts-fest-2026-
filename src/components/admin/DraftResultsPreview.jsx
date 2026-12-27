@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import ResultsView from '../ResultsView';
 import { readAllAdminRows } from '../../lib/adminRows';
 import { fetchResultsData } from '../../lib/publicRecords';
@@ -19,14 +19,21 @@ async function readIds(table, fields, ids) {
 }
 
 // Preview is read-only. Drafts are held in memory and never added to public queries.
-export default function DraftResultsPreview({ selectedIds, onClose, onEdit, onPublished }) {
+export default function DraftResultsPreview({ selectedIds, onClose, onEdit, onPublished, accessReady = true }) {
   const dialog = useRef(null);
   const [state, setState] = useState({ status: 'loading', results: null, drafts: [] });
   const [version, setVersion] = useState(0);
   const [order, setOrder] = useState([]);
   const [working, setWorking] = useState(false);
   const [publishError, setPublishError] = useState('');
-  useEffect(() => { dialog.current?.showModal(); }, []);
+  // Close the top-layer dialog before paint while access is rechecked. Keep
+  // component state so the private order is preserved if verification succeeds.
+  useLayoutEffect(() => {
+    const node = dialog.current;
+    if (!node) return;
+    if (accessReady && !node.open) node.showModal();
+    if (!accessReady && node.open) node.close();
+  }, [accessReady]);
   useEffect(() => {
     let active = true;
     async function load() {
@@ -68,7 +75,7 @@ export default function DraftResultsPreview({ selectedIds, onClose, onEdit, onPu
       setState(current => ({ ...current, status: 'error', error: new Error('The preview may be out of date. Close and refresh the results list.') }));
     } finally { setWorking(false); }
   }
-  return <dialog ref={dialog} onCancel={e => { e.preventDefault(); if (!working) onClose(); }} aria-label="Private draft results preview" className="max-h-[94vh] w-[96vw] max-w-[1240px] overflow-y-auto rounded-panel border border-line bg-page p-0 shadow-xl backdrop:bg-black/60">
+  return <dialog ref={dialog} hidden={!accessReady} onCancel={e => { e.preventDefault(); if (!working) onClose(); }} aria-label="Private draft results preview" className="max-h-[94vh] w-[96vw] max-w-[1240px] overflow-y-auto rounded-panel border border-line bg-page p-0 shadow-xl backdrop:bg-black/60">
     <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b border-line bg-white p-4">
       <div><strong>Private draft preview — not published</strong><p className="text-xs text-muted">Publication time will be assigned when published. Order applies only when you publish from this preview.</p></div>
       <div className="flex flex-wrap gap-2"><button type="button" onClick={publishOrdered} disabled={working || state.status !== 'ready'} className="rounded-xl bg-burgundy px-4 py-2 font-bold text-white disabled:opacity-50">{working ? 'Publishing…' : 'Publish and apply order'}</button><button type="button" onClick={onClose} disabled={working} className="rounded-xl border border-line px-4 py-2 font-bold">Close preview</button></div>

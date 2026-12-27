@@ -3,7 +3,7 @@ import AdminSearch from '../components/admin/AdminSearch';
 import { matchesAdminSearch } from '../lib/adminSearch';
 import LoadingInline from '../components/LoadingInline';
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { LockKeyhole, ShieldAlert } from 'lucide-react';
 import SectionHeading from '../components/SectionHeading';
 import ManagedCollection from '../components/admin/ManagedCollection';
@@ -59,7 +59,8 @@ function AuditPanel() {
   return <div className="rounded-panel border border-line bg-white p-6 shadow-soft"><div className="mb-5 flex justify-between"><h2 className="text-xl font-bold text-navy">Audit log</h2><button onClick={load} className="text-xs font-bold text-burgundy hover:underline">Refresh</button></div><AdminSearch label="Search audit log" value={search} onChange={setSearch} placeholder="Action, table, actor or record ID" note="Search covers only the latest 100 loaded audit records." />{state.status === 'loading' ? <LoadingInline label="Loading audit records…" /> : state.status === 'error' ? <p role="alert" className="text-sm text-burgundy">{state.error}</p> : !state.rows.length ? <p className="text-sm text-muted">No changes recorded yet.</p> : !visibleRows.length ? <p className="text-sm text-muted">No matching records.</p> : <ul className="divide-y divide-line">{visibleRows.map(row => <li key={row.id} className="py-3 text-sm"><p className="font-bold text-navy">{row.action} · {row.entity_table}</p><p className="mt-1 break-all text-xs text-muted">{formatIndiaTimestamp(row.occurred_at)} · Actor {row.actor_id || 'trusted server'} · Record {row.entity_id || '—'}</p></li>)}</ul>}</div>;
 }
 function SuperDashboard({ profile, accessReady }) {
-  const [tab, setTab] = useState('users');
+  const location = useLocation();
+  const [tab, setTab] = useState(location.state?.openResults ? 'results' : 'users');
   const [lookups, setLookups] = useState({ teams: [], events: [], students: [] });
   const [lookupsError, setLookupsError] = useState('');
   async function refreshLookups() {
