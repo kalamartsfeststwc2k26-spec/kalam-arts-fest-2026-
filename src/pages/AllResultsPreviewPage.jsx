@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ResultsView from '../components/ResultsView';
 import LoadingInline from '../components/LoadingInline';
+import DraftTeamScores from '../components/admin/DraftTeamScores';
+import { makeDraftTeamScores } from '../lib/draftTeamScores';
 import { readAllAdminRows } from '../lib/adminRows';
 import { fetchResultsData } from '../lib/publicRecords';
 import { assembleAllDraftPreview, visiblePreviewRows } from '../lib/allDraftPreview';
@@ -22,15 +24,19 @@ async function readIds(table, fields, ids) {
 function PreviewContents() {
   const [state, setState] = useState({ status: 'loading', results: [], drafts: [] });
   const [hiddenIds, setHiddenIds] = useState([]);
+  const [score, setScore] = useState({ status: 'loading', rows: [] });
   const [version, setVersion] = useState(0);
   useEffect(() => {
     let active = true;
     async function load() {
       setState({ status: 'loading', results: [], drafts: [] });
+      setScore({ status: 'loading', rows: [] });
       try {
-        const [published, draftResponse] = await Promise.all([
+        const [published, draftResponse, scoreTeams, scorePenalties] = await Promise.all([
           fetchResultsData(),
           readAllAdminRows('results', 'id,event_id,student_id,team_id,placement,grade,points,status,published_at', q => q.eq('status','draft').order('id')),
+          readAllAdminRows('teams', 'id,name', q => q.order('id')).catch(error => ({ error })),
+          readAllAdminRows('public_team_penalty_totals', 'team_id,deduction_points', q => q.order('team_id')).catch(error => ({ error })),
         ]);
         if (draftResponse.error) throw new Error('Draft results could not be loaded.');
         const drafts = draftResponse.data;
@@ -40,8 +46,20 @@ function PreviewContents() {
           readIds('teams','id,name',drafts.map(r => r.team_id)),
         ]);
         const combined = assembleAllDraftPreview(drafts, events, students, teams, published);
-        if (active) setState({ status:'ready', ...combined });
-      } catch (error) { if (active) setState({ status:'error', error, results:[], drafts:[] }); }
+        if (active) {
+          setState({ status:'ready', ...combined });
+          try {
+            if (scoreTeams.error || scorePenalties.error) throw new Error('Team or minus-mark data could not be loaded. Refresh and try again.');
+            const rows = makeDraftTeamScores(scoreTeams.data, published, combined.drafts, scorePenalties.data);
+            setScore({ status: 'ready', rows, loadedAt: new Date().toISOString(), unpublishedDrafts: combined.drafts.filter(row => !row.event_is_published).length });
+          } catch (scoreError) { setScore({ status: 'error', rows: [], message: scoreError.message }); }
+        }
+      } catch (error) {
+        if (active) {
+          setState({ status:'error', error, results:[], drafts:[] });
+          setScore({ status:'error', rows:[], message:'Result data could not be loaded. Refresh and try again.' });
+        }
+      }
     }
     load();
     return () => { active = false; };
@@ -61,6 +79,7 @@ function PreviewContents() {
           {state.drafts.length === 0 ? <p className="mt-3 text-sm text-muted">There are no saved drafts.</p> : <ul className="mt-3 max-h-64 space-y-2 overflow-auto">{state.drafts.map(row => <li key={row.id}><label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={hiddenIds.includes(row.id)} onChange={e => toggleHidden(row.id,e.target.checked)} /><span>Hide {row.student_name || row.team_name || 'recipient'} · {row.event_name} · Place {row.placement ?? '—'} · ID {row.id}{!row.event_is_published ? ' · programme unpublished' : ''}</span></label></li>)}</ul>}
         </details>}
       </div>
+      <DraftTeamScores score={score} refresh={() => setVersion(v => v + 1)} />
     </div>
     <ResultsView privatePreview status={state.status} results={visible} error={state.error} refresh={() => setVersion(v => v + 1)} />
   </>;
