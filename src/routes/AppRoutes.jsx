@@ -15,8 +15,9 @@ import AboutPage from '../pages/AboutPage';
 import RulesPage from '../pages/RulesPage';
 import { AdminLoginPage, AdminDashboardPage } from '../pages/AdminPages';
 import NotFoundPage from '../pages/NotFoundPage';
+import TVPage from '../pages/TVPage';
 
-const router = createBrowserRouter([{ element: <AppShell />, children: [
+const router = createBrowserRouter([{ path: '/tv', element: <TVPage /> }, { element: <AppShell />, children: [
   { path: '/', element: <HomePage /> },
   { path: '/events', element: <EventsPage /> },
   { path: '/leaderboard', element: <LeaderboardPage /> },
