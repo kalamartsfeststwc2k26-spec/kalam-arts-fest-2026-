@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Expand, Minimize2 } from 'lucide-react';
 import { LOGO_URL } from '../constants/branding';
 import { teamColour } from '../constants/festivalTheme';
 import { formatIndiaTimestamp } from '../lib/indiaTime';
@@ -95,6 +96,43 @@ function Scene({ view, exiting = false }) {
 export default function TVPage() {
   const { current, status, now, commitPending, getCurrent } = useTvData();
   const reduced = useReducedMotion();
+  const displayRef = useRef(null);
+  const [fullscreen, setFullscreen] = useState(false);
+  const [fullscreenError, setFullscreenError] = useState('');
+  // AppShell focuses the main content on route entry. Restore the top of this
+  // page so that its normal website navigation remains visible to visitors.
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => window.scrollTo(0, 0));
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
+  useEffect(() => {
+    const onChange = () => setFullscreen(document.fullscreenElement === displayRef.current);
+    const onKeyDown = event => {
+      if (event.key === 'Escape' && document.fullscreenElement === displayRef.current) {
+        document.exitFullscreen().catch(() => setFullscreenError('Could not exit full screen. Use your browser’s full-screen control.'));
+      }
+    };
+    document.addEventListener('fullscreenchange', onChange);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('fullscreenchange', onChange);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, []);
+  const enterFullscreen = useCallback(async () => {
+    setFullscreenError('');
+    if (!document.fullscreenEnabled || !displayRef.current?.requestFullscreen) {
+      setFullscreenError('Full screen is unavailable in this browser. Try your browser’s full-screen option.');
+      return;
+    }
+    try { await displayRef.current.requestFullscreen(); }
+    catch { setFullscreenError('Full screen could not be opened. Try your browser’s full-screen option.'); }
+  }, []);
+  const exitFullscreen = useCallback(async () => {
+    try {
+      if (document.fullscreenElement === displayRef.current) await document.exitFullscreen();
+    } catch { setFullscreenError('Could not exit full screen. Try the Escape key.'); }
+  }, []);
   const [index, setIndex] = useState(0);
   const [previous, setPrevious] = useState(null);
   const slides = current?.slides || WAITING;
@@ -120,9 +158,23 @@ export default function TVPage() {
   const tooOld = current && now - current.refreshedAt > 120_000;
   const warning = status === 'offline' ? 'Offline' : status === 'stale' || tooOld ? 'Updates delayed' : '';
   const updated = current ? `Updated ${formatIndiaTimestamp(current.refreshedAt)}` : status === 'loading' ? 'Loading published results' : 'Published results unavailable';
-  return <main className="kalam-tv" aria-label="KALAM TV dashboard"><div className="stage">
-    {previous && previous.snapshot === current && !reduced && <Scene key={`old:${previous.slide.key}`} view={previous} exiting/>}
-    <Scene key={`${view.slide.key}:${current?.refreshedAt || 0}`} view={view}/>
-    <div className={`tv-status ${warning ? 'tv-status-warning' : ''}`} role="status">{warning ? `${warning} · ${updated}` : updated}</div>
-  </div></main>;
+  return <section className="tv-page" aria-labelledby="tv-page-title">
+    <div className="tv-page-inner">
+      <div className="tv-page-heading">
+        <div><p className="tv-page-eyebrow">KALAM 2K26</p><h1 id="tv-page-title">Live TV</h1><p>Watch published results and standings, updated automatically.</p></div>
+        <button type="button" className="tv-fullscreen-button" aria-controls="tv-display" onClick={enterFullscreen}><Expand size={18} aria-hidden="true"/> Full screen</button>
+      </div>
+      {fullscreenError && <p className="tv-fullscreen-error" role="alert">{fullscreenError}</p>}
+      <div ref={displayRef} className="kalam-tv" id="tv-display" role="region" aria-label="KALAM TV dashboard">
+        <div className="stage">
+          {previous && previous.snapshot === current && !reduced && <Scene key={`old:${previous.slide.key}`} view={previous} exiting/>}
+          <Scene key={`${view.slide.key}:${current?.refreshedAt || 0}`} view={view}/>
+          <div className={`tv-status ${warning ? 'tv-status-warning' : ''}`} role="status">{warning ? `${warning} · ${updated}` : updated}</div>
+        </div>
+        {fullscreen && <button type="button" className="tv-exit-fullscreen" onClick={exitFullscreen}><Minimize2 size={16} aria-hidden="true"/> Exit full screen</button>}
+        {fullscreen && fullscreenError && <p className="tv-exit-message" role="alert">{fullscreenError}</p>}
+      </div>
+      <p className="tv-page-help">For the best TV view, use full screen. On a phone, turn your screen sideways.</p>
+    </div>
+  </section>;
 }
