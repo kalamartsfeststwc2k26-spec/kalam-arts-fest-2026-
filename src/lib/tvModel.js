@@ -1,3 +1,4 @@
+import { DEFAULT_TV_PROGRAMME_COUNT, validTvProgrammeCount } from './tvSettings.js';
 import { groupPublicResults } from './groupPublicResults.js';
 import { makeIndividualStandings, makeTeamStandings } from './rankings.js';
 
@@ -19,11 +20,12 @@ export function hasWithdrawn(previousIds = [], nextIds = []) {
   return previousIds.some(id => !published.has(id));
 }
 
-export function buildTvModel(raw) {
+export function buildTvModel(raw, programmeCount = DEFAULT_TV_PROGRAMME_COUNT) {
+  const limit = validTvProgrammeCount(programmeCount) ? programmeCount : DEFAULT_TV_PROGRAMME_COUNT;
   const results = publicTvResults(raw?.results || []);
   const rules = raw?.tieBreakers || [];
   const scopeRules = scope => rules.filter(rule => rule.scope === scope && (!rule.division || rule.division === 'Mahdhiyya'));
-  const groups = groupPublicResults(results).slice(0, 5);
+  const groups = groupPublicResults(results).slice(0, limit);
   const programmeSlides = [];
   for (const group of groups) {
     const placements = [1, 2, 3].map(place => group.rows.filter(row => Number(row.placement) === place));
@@ -35,7 +37,7 @@ export function buildTvModel(raw) {
     programmeSlides.push({ type: 'programme', key: group.key, title, rows: first, continued: false });
     chunks(remainder, 3).forEach((rows, index) => programmeSlides.push({ type: 'programme', key: `${group.key}:more:${index}`, title, rows, continued: true }));
   }
-  for (let i = groups.length; i < 5; i += 1) {
+  for (let i = groups.length; i < limit; i += 1) {
     programmeSlides.push({ type: 'programme-empty', key: `waiting:${i}` });
   }
   const teamScored = results.some(row => Number(row.points) > 0 && row.team_id != null) || (raw?.penalties || []).length > 0;

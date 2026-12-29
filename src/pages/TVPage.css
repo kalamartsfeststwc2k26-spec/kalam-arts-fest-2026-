@@ -23,3 +23,27 @@
 
 /* Keep the busy decorative artwork from running through programme headings. */
 .kalam-tv .heading { background:linear-gradient(90deg, #fbf8f6f7 0%, #fbf8f6ed 75%, transparent 100%); border-radius:.45cqw; }
+
+/* Standard site page: keep the 16:9 TV canvas inside the page rather than
+   sizing it to the browser window. Fullscreen uses the largest fitting canvas. */
+.tv-page { background:#fbf8f6; padding:2.5rem 1.25rem 4rem; }
+.tv-page-inner { max-width:1240px; margin:0 auto; }
+.tv-page-heading { display:flex; flex-wrap:wrap; align-items:end; justify-content:space-between; gap:1rem; margin-bottom:1.25rem; }
+.tv-page-heading h1 { font-size:clamp(2rem,4vw,2.75rem); font-weight:800; line-height:1.15; color:#2b1409; margin:.2rem 0 .45rem; }
+.tv-page-heading p { color:#705b4d; font-size:.9rem; line-height:1.5; }
+.tv-page-heading .tv-page-eyebrow { color:#d3125a; font-size:.75rem; font-weight:700; letter-spacing:.08em; }
+.tv-fullscreen-button { display:inline-flex; align-items:center; justify-content:center; gap:.55rem; min-height:48px; border:0; border-radius:999px; padding:.75rem 1.2rem; background:#2b1409; color:#fff; font-weight:700; cursor:pointer; }
+.tv-fullscreen-button:hover { background:#843c0c; }
+.tv-fullscreen-button:focus-visible, .tv-exit-fullscreen:focus-visible { outline:3px solid #d3125a; outline-offset:3px; }
+.tv-fullscreen-error { margin:0 0 1rem; padding:.75rem 1rem; border:1px solid #b2583c; border-radius:.75rem; background:#fff6f2; color:#792d15; font-size:.875rem; }
+.tv-page .kalam-tv { position:relative; width:100%; min-height:0; }
+.tv-page .kalam-tv .stage { width:100%; height:auto; aspect-ratio:16 / 9; box-shadow:0 .5rem 2rem #2b140922; }
+.tv-page .kalam-tv:fullscreen { width:100vw; height:100vh; min-height:0; display:grid; place-items:center; background:#1d0d07; }
+.tv-page .kalam-tv:fullscreen .stage { width:min(100vw,177.7778vh); height:min(100vh,56.25vw); aspect-ratio:auto; box-shadow:none; }
+.kalam-tv:fullscreen::backdrop { background:#1d0d07; }
+.tv-exit-fullscreen { position:fixed; top:.7rem; right:.7rem; z-index:30; display:inline-flex; align-items:center; gap:.35rem; min-height:40px; padding:.5rem .75rem; border:1px solid #ffffff88; border-radius:.6rem; background:#2b1409e8; color:#fff; font-size:.75rem; font-weight:700; cursor:pointer; opacity:.86; }
+.tv-exit-fullscreen:hover, .tv-exit-fullscreen:focus-visible { opacity:1; }
+.tv-page-help { margin-top:.9rem; color:#705b4d; font-size:.8rem; line-height:1.5; }
+@media(max-width:600px){ .tv-page { padding:1.5rem 1rem 3rem; } .tv-page-heading { align-items:start; } }
+
+.tv-exit-message { position:fixed; top:3.5rem; right:.7rem; z-index:30; max-width:min(24rem,85vw); padding:.75rem; border-radius:.6rem; background:#fff6f2; color:#792d15; font-size:.85rem; }
