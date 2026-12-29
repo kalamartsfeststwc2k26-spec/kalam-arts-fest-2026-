@@ -97,7 +97,9 @@ export default function TVPage() {
   const { current, status, now, commitPending, getCurrent } = useTvData();
   const reduced = useReducedMotion();
   const displayRef = useRef(null);
+  const exitButtonRef = useRef(null);
   const [fullscreen, setFullscreen] = useState(false);
+  const [exitVisible, setExitVisible] = useState(true);
   const [fullscreenError, setFullscreenError] = useState('');
   // AppShell focuses the main content on route entry. Restore the top of this
   // page so that its normal website navigation remains visible to visitors.
@@ -119,6 +121,41 @@ export default function TVPage() {
       document.removeEventListener('keydown', onKeyDown);
     };
   }, []);
+  // Keep the exit control discoverable without covering the TV display.
+  // It remains visible while focused or hovered and reappears on interaction.
+  useEffect(() => {
+    const button = exitButtonRef.current;
+    if (!fullscreen || !button) return undefined;
+    let timer;
+    let mouseOverButton = false;
+    const showTemporarily = () => {
+      setExitVisible(true);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        if (!mouseOverButton && document.activeElement !== button) setExitVisible(false);
+      }, 3000);
+    };
+    const enter = event => { if (event.pointerType === 'mouse') mouseOverButton = true; showTemporarily(); };
+    const leave = event => { if (event.pointerType === 'mouse') mouseOverButton = false; showTemporarily(); };
+    document.addEventListener('pointermove', showTemporarily, { passive: true });
+    document.addEventListener('pointerdown', showTemporarily, { passive: true });
+    document.addEventListener('keydown', showTemporarily);
+    button.addEventListener('pointerenter', enter);
+    button.addEventListener('pointerleave', leave);
+    button.addEventListener('focus', showTemporarily);
+    button.addEventListener('blur', showTemporarily);
+    showTemporarily();
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('pointermove', showTemporarily);
+      document.removeEventListener('pointerdown', showTemporarily);
+      document.removeEventListener('keydown', showTemporarily);
+      button.removeEventListener('pointerenter', enter);
+      button.removeEventListener('pointerleave', leave);
+      button.removeEventListener('focus', showTemporarily);
+      button.removeEventListener('blur', showTemporarily);
+    };
+  }, [fullscreen]);
   const enterFullscreen = useCallback(async () => {
     setFullscreenError('');
     if (!document.fullscreenEnabled || !displayRef.current?.requestFullscreen) {
@@ -171,7 +208,7 @@ export default function TVPage() {
           <Scene key={`${view.slide.key}:${current?.refreshedAt || 0}`} view={view}/>
           <div className={`tv-status ${warning ? 'tv-status-warning' : ''}`} role="status">{warning ? `${warning} · ${updated}` : updated}</div>
         </div>
-        {fullscreen && <button type="button" className="tv-exit-fullscreen" onClick={exitFullscreen}><Minimize2 size={16} aria-hidden="true"/> Exit full screen</button>}
+        {fullscreen && <button ref={exitButtonRef} type="button" className={`tv-exit-fullscreen ${exitVisible ? '' : 'is-idle'}`} onClick={exitFullscreen}><Minimize2 size={16} aria-hidden="true"/> Exit full screen</button>}
         {fullscreen && fullscreenError && <p className="tv-exit-message" role="alert">{fullscreenError}</p>}
       </div>
       <p className="tv-page-help">For the best TV view, use full screen. On a phone, turn your screen sideways.</p>
