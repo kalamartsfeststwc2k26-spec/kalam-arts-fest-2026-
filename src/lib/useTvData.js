@@ -3,6 +3,7 @@ import { fetchStandingsData } from './publicRecords';
 import { fetchResultStudentPhotos } from './resultStudentPhotos';
 import { supabase } from './supabaseClient';
 import { buildTvModel, hasWithdrawn } from './tvModel';
+import { fetchTvProgrammeCount } from './tvSettings';
 
 export const TV_REFRESH_MS = 60_000;
 export const TV_TIMEOUT_MS = 15_000;
@@ -57,9 +58,9 @@ export function useTvData() {
       const signal = controller.signal;
       timeoutTimer = setTimeout(() => controller.abort(), TV_TIMEOUT_MS);
       try {
-        const raw = await fetchStandingsData({ signal });
+        const [raw, programmeCount] = await Promise.all([fetchStandingsData({ signal }), fetchTvProgrammeCount(supabase, { signal })]);
         if (signal.aborted) throw new Error('Request timed out');
-        const model = buildTvModel(raw);
+        const model = buildTvModel(raw, programmeCount);
         const photos = await fetchResultStudentPhotos(supabase, model.photoRows, { signal });
         if (signal.aborted) throw new Error('Request timed out');
         if (!active) return;
