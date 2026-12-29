@@ -1,11 +1,12 @@
 import { supabase } from './supabaseClient';
 
-async function page(table, fields, prepare) {
+async function page(table, fields, prepare, signal) {
   if (!supabase) throw new Error('Supabase is not configured.');
   const rows = [];
   for (let start = 0; ; start += 500) {
     let query = supabase.from(table).select(fields).range(start, start + 499);
     if (prepare) query = prepare(query);
+    if (signal) query = query.abortSignal(signal);
     const { data, error } = await query;
     if (error) throw error;
     rows.push(...data);
@@ -15,13 +16,13 @@ async function page(table, fields, prepare) {
 
 const RESULT_FIELDS = 'id,event_id,event_name,team_id,team_name,student_id,student_name,placement,grade,points,published_at,status,division,competition_type,scoring_category,item_category';
 const TEAM_FIELDS = 'id,name,logo_url';
-export async function fetchStandingsData() {
+export async function fetchStandingsData({ signal } = {}) {
   const [teams, results, titles, tieBreakers, penalties] = await Promise.all([
-    page('teams', TEAM_FIELDS, query => query.order('name')),
-    page('public_published_results', RESULT_FIELDS, query => query.order('published_at', { ascending: false }).order('id')),
-    page('public_special_titles', 'id,title_type,award_title,division,published_at,recipient_name,recipient_kind', query => query.order('published_at', { ascending: false }).order('id')),
-    page('standing_tie_breakers', 'id,scope,division,placement,direction,priority', query => query.eq('is_active', true).order('priority').order('id')),
-    page('public_team_penalty_totals', 'team_id,deduction_points,deduction_count', query => query.order('team_id')),
+    page('teams', TEAM_FIELDS, query => query.order('name'), signal),
+    page('public_published_results', RESULT_FIELDS, query => query.order('published_at', { ascending: false }).order('id'), signal),
+    page('public_special_titles', 'id,title_type,award_title,division,published_at,recipient_name,recipient_kind', query => query.order('published_at', { ascending: false }).order('id'), signal),
+    page('standing_tie_breakers', 'id,scope,division,placement,direction,priority', query => query.eq('is_active', true).order('priority').order('id'), signal),
+    page('public_team_penalty_totals', 'team_id,deduction_points,deduction_count', query => query.order('team_id'), signal),
   ]);
   return { teams, results, titles, tieBreakers, penalties };
 }
