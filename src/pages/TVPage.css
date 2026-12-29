@@ -42,7 +42,10 @@
 .tv-page .kalam-tv:fullscreen .stage { width:min(100vw,177.7778vh); height:min(100vh,56.25vw); aspect-ratio:auto; box-shadow:none; }
 .kalam-tv:fullscreen::backdrop { background:#1d0d07; }
 .tv-exit-fullscreen { position:fixed; top:.7rem; right:.7rem; z-index:30; display:inline-flex; align-items:center; gap:.35rem; min-height:40px; padding:.5rem .75rem; border:1px solid #ffffff88; border-radius:.6rem; background:#2b1409e8; color:#fff; font-size:.75rem; font-weight:700; cursor:pointer; opacity:.86; }
+.tv-exit-fullscreen { transition:opacity .2s ease; }
 .tv-exit-fullscreen:hover, .tv-exit-fullscreen:focus-visible { opacity:1; }
+.tv-exit-fullscreen.is-idle { opacity:0; pointer-events:none; }
+.tv-exit-fullscreen.is-idle:focus { opacity:1; pointer-events:auto; }
 .tv-page-help { margin-top:.9rem; color:#705b4d; font-size:.8rem; line-height:1.5; }
 @media(max-width:600px){ .tv-page { padding:1.5rem 1rem 3rem; } .tv-page-heading { align-items:start; } }
 
