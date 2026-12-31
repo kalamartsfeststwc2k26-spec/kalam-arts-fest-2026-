@@ -198,7 +198,7 @@ export default function LeaderboardPage() {
         <SectionHeading
           eyebrow="Standings / KALAM 2K26"
           title="Leaderboard"
-          description="Team totals subtract Super Admin-applied minus marks; individual points are unchanged. Equal totals share a rank unless an approved tie-break rule applies."
+          description="Team totals subtract Super Admin-applied minus marks; individual points are unchanged. Equal totals share a rank unless an approved tie-break rule applies. Individual ranks continue consecutively after a tie."
         />
 
         <button
