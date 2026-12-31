@@ -1,5 +1,5 @@
 // Homepage standings use only published totals and organiser-configured placement-count tie-breaks.
-export function rankHomeResults(results, ownerKey, pointsKey, names, limit = 5, rules = [], penalties = []) {
+export function rankHomeResults(results, ownerKey, pointsKey, names, limit = 5, rules = [], penalties = [], { consecutive = false } = {}) {
   const sortedRules = [...rules].sort((a, b) => a.priority - b.priority || a.placement - b.placement);
   const totals = new Map();
   for (const result of results) {
@@ -35,7 +35,7 @@ export function rankHomeResults(results, ownerKey, pointsKey, names, limit = 5, 
     .sort((a, b) => compare(a, b) || a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
   let rank = 0;
   return ordered.map((row, index) => {
-    if (!index || compare(row, ordered[index - 1])) rank = index + 1;
+    if (!index || compare(row, ordered[index - 1])) rank = consecutive ? rank + 1 : index + 1;
     return { id: row.id, name: row.name, points: row.pointsCents / 100, deductionPoints: row.deductedCents / 100, rank };
   }).slice(0, limit);
 }
