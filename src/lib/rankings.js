@@ -26,7 +26,7 @@ export function sumTeamPoints(results) {
   }
   return totals;
 }
-export function rankStandings(items, tieBreakers = []) {
+export function rankStandings(items, tieBreakers = [], { consecutive = false } = {}) {
   // A tie-breaker is applied only if one has been explicitly configured by organisers.
   // Alphabetical/ID ordering stabilises display but never resolves a score tie.
   const compareScore = (a, b) => {
@@ -41,7 +41,7 @@ export function rankStandings(items, tieBreakers = []) {
   const ordered = [...items].sort((a, b) => compareScore(a, b) || a.name.localeCompare(b.name) || String(a.id).localeCompare(String(b.id)));
   let rank = 0;
   return ordered.map((item, index) => {
-    if (index === 0 || compareScore(item, ordered[index - 1]) !== 0) rank = index + 1;
+    if (index === 0 || compareScore(item, ordered[index - 1]) !== 0) rank = consecutive ? rank + 1 : index + 1;
     return { ...item, rank, tied: ordered.some((other, i) => i !== index && compareScore(item, other) === 0), points: item.pointsCents / 100 };
   });
 }
@@ -82,5 +82,5 @@ export function makeIndividualStandings(results, tieBreakers = []) {
     const current = totals.get(id);
     totals.set(id, { id, name: row.student_name, teamName: row.team_name, pointsCents: (current?.pointsCents || 0) + amount });
   }
-  return rankStandings([...totals.values()].map(item => ({ ...item, ...metrics.get(item.id) })), configuredRules(tieBreakers));
+  return rankStandings([...totals.values()].map(item => ({ ...item, ...metrics.get(item.id) })), configuredRules(tieBreakers), { consecutive: true });
 }

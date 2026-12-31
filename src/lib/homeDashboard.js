@@ -39,7 +39,7 @@ export function shapeHomeData({ events, announcements, results, teams, tieBreake
     timeline: getTimeline(events, schema.events, now),
     announcements: byNewest(announcements, schema.announcements.createdAt, 3),
     teams: rankHomeResults(publicResults, schema.results.teamId, schema.results.points, teamNames, 5, tieBreakers.filter(rule => rule.scope === 'teams' && (!rule.division || rule.division === 'Mahdhiyya')), penalties),
-    individuals: rankHomeResults(publicResults, schema.results.studentId, schema.results.points, studentNames, 5, tieBreakers.filter(rule => rule.scope === 'individuals' && (!rule.division || rule.division === 'Mahdhiyya'))),
+    individuals: rankHomeResults(publicResults, schema.results.studentId, schema.results.points, studentNames, 5, tieBreakers.filter(rule => rule.scope === 'individuals' && (!rule.division || rule.division === 'Mahdhiyya')), [], { consecutive: true }),
     results: byNewest(publicResults, schema.results.publishedAt, 5).map(row => ({ ...row,
       eventName: row[schema.results.eventName] ?? null,
       teamName: row[schema.results.teamName] ?? null,
